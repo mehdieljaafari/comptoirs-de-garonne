@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Données sources (non versionnées : voir README)
+data/raw/*
+!data/raw/.gitkeep
+
+# Power BI : fichiers temporaires
+*.pbix.bak
+~$*
+
+# Éditeur / OS
+.vscode/
+.DS_Store
+Thumbs.db
