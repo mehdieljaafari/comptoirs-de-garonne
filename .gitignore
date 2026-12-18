@@ -11,6 +11,10 @@ __pycache__/
 data/raw/*
 !data/raw/.gitkeep
 
+# Données nettoyées (non versionnées : régénérées par les scripts de etl/)
+data/processed/*
+!data/processed/.gitkeep
+
 # Power BI : fichiers temporaires
 *.pbix.bak
 ~$*
