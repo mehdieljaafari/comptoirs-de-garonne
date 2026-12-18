@@ -1,0 +1,805 @@
+table Mesures
+	lineageTag: bc45c6e3-4de1-55a7-859d-d20566189adf
+
+	/// Chiffre d'affaires HT, net des remises et des retours. Articles divers compris.
+	measure 'CA HT' = SUM(Ventes[ca_ht])
+		formatString: #,0\ "€"
+		displayFolder: 1. Activité
+		lineageTag: 855e9310-0f3e-583d-aac5-0771fe0b1498
+
+	/// CA HT des articles du référentiel. Base du taux de marge et des analyses par produit.
+	measure 'CA HT hors articles divers' = CALCULATE([CA HT], KEEPFILTERS(Produit[est_article_divers] = FALSE()))
+		formatString: #,0\ "€"
+		displayFolder: 1. Activité
+		lineageTag: bdfb5a5f-00b1-5c47-a48f-00668c8fef44
+
+	/// CA HT moins coût d'achat actuel. Hors articles divers, sans coût connu.
+	measure 'Marge brute' = SUM(Ventes[marge_brute])
+		formatString: #,0\ "€"
+		displayFolder: 1. Activité
+		lineageTag: e5e0cdc0-5b12-519a-b87e-df09dd124eba
+
+	/// Marge brute / CA HT hors articles divers. Coût d'achat actuel appliqué à toute la période : une hausse ne prouve pas une meilleure rentabilité.
+	measure 'Taux de marge' = DIVIDE([Marge brute], [CA HT hors articles divers])
+		formatString: 0.0\ %
+		displayFolder: 1. Activité
+		lineageTag: 7223c924-c2e9-59af-bd12-ab87758c36b7
+
+	/// Unités vendues, retours déduits. Articles divers compris.
+	measure 'Quantité vendue' = SUM(Ventes[quantite])
+		formatString: #,0
+		displayFolder: 1. Activité
+		lineageTag: 6360f81d-dc7c-5bcc-b992-f515cbce370f
+
+	/// Nombre de tickets distincts, hors tickets de retour.
+	measure 'Tickets de vente' = CALCULATE(DISTINCTCOUNT(Ventes[num_ticket]), KEEPFILTERS(Ventes[est_retour] = FALSE()))
+		formatString: #,0
+		displayFolder: 1. Activité
+		lineageTag: 350bb74e-5656-527c-9a3c-c09c3318b37b
+
+	/// CA HT / tickets de vente. Par catégorie ou produit : montant de cette catégorie dans les tickets qui la contiennent.
+	measure 'Panier moyen HT' = DIVIDE([CA HT], [Tickets de vente])
+		formatString: #,0.00\ "€"
+		displayFolder: 1. Activité
+		lineageTag: 690a1eeb-c883-5caa-a8f9-3c741a01a8b0
+
+	/// Nombre de jours avec au moins une vente, additionnés sur les magasins. Ignore le filtre produit.
+	measure 'Jours d''ouverture' =
+			CALCULATE(
+				COUNTROWS(SUMMARIZE(Ventes, Magasin[code_magasin], Ventes[date_key])),
+				REMOVEFILTERS(Produit)
+			)
+		formatString: #,0
+		displayFolder: 1. Activité
+		lineageTag: ac96375c-d2df-5cdf-9977-60db15f9c0d1
+
+	/// Fréquentation moyenne d'un magasin par jour ouvert.
+	measure 'Tickets par jour d''ouverture' = DIVIDE([Tickets de vente], [Jours d'ouverture])
+		formatString: #,0.0
+		displayFolder: 1. Activité
+		lineageTag: 2d5c9f6b-ef22-52c2-a59b-b24d7b76e61e
+
+	/// CA HT / surface de vente. Comparer les magasins sur une même période, 12 mois de préférence.
+	measure 'CA HT par m²' =
+			DIVIDE(
+				[CA HT],
+				SUMX(VALUES(Magasin[code_magasin]), CALCULATE(MAX(Magasin[surface_m2])))
+			)
+		formatString: #,0\ "€"
+		displayFolder: 1. Activité
+		lineageTag: 1d0ddb92-670c-58b2-90b8-927cd502c2fd
+
+	/// Part dans le CA HT de tous les magasins, pour la même période et les mêmes produits.
+	measure 'Part du CA par magasin' = DIVIDE([CA HT], CALCULATE([CA HT], REMOVEFILTERS(Magasin)))
+		formatString: 0.0\ %
+		displayFolder: 1. Activité
+		lineageTag: e7b64cc9-c22a-56cf-8d04-c12ae66f13e2
+
+	/// Part dans le CA HT de tous les produits, pour la même période et les mêmes magasins.
+	measure 'Part du CA par produit' = DIVIDE([CA HT], CALCULATE([CA HT], REMOVEFILTERS(Produit)))
+		formatString: 0.0\ %
+		displayFolder: 1. Activité
+		lineageTag: 1e05bfdd-8493-51b0-9ff5-24600b80a720
+
+	/// Dernier jour de vente chargé, quel que soit le filtre. À afficher dans l'en-tête des pages.
+	measure 'Dernière date de vente' =
+			VAR Cle = CALCULATE(MAX(Ventes[date_key]), REMOVEFILTERS())
+			RETURN
+				DATE(QUOTIENT(Cle, 10000), QUOTIENT(MOD(Cle, 10000), 100), MOD(Cle, 100))
+		formatString: dd/mm/yyyy
+		displayFolder: 1. Activité
+		lineageTag: c81650b9-82ef-5a59-9d5d-6a9eedac8502
+
+	/// CA HT des mêmes jours un an plus tôt, arrêté au dernier jour vendu. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'CA HT N-1' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([CA HT], PeriodeN1)
+				)
+		formatString: #,0\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 4c338058-c0eb-5833-9917-0ff0d3d69d44
+
+	/// Évolution du CA HT par rapport à N-1, ouvertures et fermetures comprises.
+	measure 'Évolution CA HT' =
+			VAR Precedent = [CA HT N-1]
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE([CA HT] - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: e578b27d-9dd9-5cfa-8505-a4b6492ca07c
+
+	/// CA HT sans Talence (ouvert en septembre 2025) ni Bordeaux Chartrons en février (travaux en 2026).
+	measure 'CA HT périmètre constant' = CALCULATE([CA HT], KEEPFILTERS(Ventes[perimetre_constant] = TRUE()))
+		formatString: #,0\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 7daf3914-5c79-5e5a-b881-4db2071004fd
+
+	/// CA HT à périmètre constant des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'CA HT N-1 périmètre constant' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([CA HT périmètre constant], PeriodeN1)
+				)
+		formatString: #,0\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: f89a6df9-48c5-5be1-a444-473d60d400cd
+
+	/// Évolution comparable du CA HT, hors ouvertures et fermetures. À privilégier pour juger la croissance.
+	measure 'Évolution CA HT périmètre constant' =
+			VAR Precedent = [CA HT N-1 périmètre constant]
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE([CA HT périmètre constant] - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: c1656367-a654-57ed-bb9f-d98af1f2120a
+
+	/// Gain ou perte de CA HT en euros par rapport à N-1. Par produit : montre le poids des arrêts de références.
+	measure 'Écart CA HT périmètre constant' =
+			VAR Precedent = [CA HT N-1 périmètre constant]
+			RETURN
+				IF(NOT ISBLANK(Precedent), [CA HT périmètre constant] - Precedent)
+		formatString: +#,0\ "€";-#,0\ "€";0\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 4c9f6d79-e112-5b71-b716-12ca4628339a
+
+	/// Marge brute des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'Marge brute N-1' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([Marge brute], PeriodeN1)
+				)
+		formatString: #,0\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: fc95d137-ffb1-5a70-8eb3-b7e5bcdae9cb
+
+	/// Évolution de la marge brute par rapport à N-1, au coût d'achat actuel.
+	measure 'Évolution marge brute' =
+			VAR Precedent = [Marge brute N-1]
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE([Marge brute] - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 3969c873-e3eb-5950-9352-495b18c6a1e1
+
+	/// Taux de marge des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'Taux de marge N-1' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([Taux de marge], PeriodeN1)
+				)
+		formatString: 0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 589ae083-dfe7-59d0-be60-40e0a332c260
+
+	/// Écart de taux de marge avec N-1, en points. Surestimé si les coûts d'achat ont augmenté.
+	measure 'Évolution taux de marge (points)' =
+			VAR Precedent = [Taux de marge N-1]
+			RETURN
+				IF(NOT ISBLANK(Precedent), ([Taux de marge] - Precedent) * 100)
+		formatString: +0.0\ "pts";-0.0\ "pts";0.0\ "pts"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: a9740b80-aeb3-55f5-a2b5-38b68d6f79d7
+
+	/// Tickets de vente des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'Tickets de vente N-1' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([Tickets de vente], PeriodeN1)
+				)
+		formatString: #,0
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: ccbb39f8-8f79-5fd2-853c-abaf2ee198a4
+
+	/// Évolution de la fréquentation par rapport à N-1.
+	measure 'Évolution tickets de vente' =
+			VAR Precedent = [Tickets de vente N-1]
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE([Tickets de vente] - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: b9812b39-09c8-59a4-b217-73cb4bba8d79
+
+	/// Panier moyen des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
+	measure 'Panier moyen HT N-1' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE([Panier moyen HT], PeriodeN1)
+				)
+		formatString: #,0.00\ "€"
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 0b48897e-d107-56c8-83c0-ef08b1b5bcad
+
+	/// Évolution du panier moyen HT par rapport à N-1.
+	measure 'Évolution panier moyen' =
+			VAR Precedent = [Panier moyen HT N-1]
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE([Panier moyen HT] - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: af8ca589-3265-5c36-b592-7bd578c9d80a
+
+	/// Effet volume : évolution des unités vendues, hors retours et articles divers.
+	measure 'Évolution quantités périmètre constant' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			VAR Precedent =
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					CALCULATE(CALCULATE([Quantité vendue], KEEPFILTERS(Ventes[perimetre_constant] = TRUE()), KEEPFILTERS(Ventes[est_retour] = FALSE()), KEEPFILTERS(Produit[est_article_divers] = FALSE())), PeriodeN1)
+				)
+			VAR Actuel = CALCULATE([Quantité vendue], KEEPFILTERS(Ventes[perimetre_constant] = TRUE()), KEEPFILTERS(Ventes[est_retour] = FALSE()), KEEPFILTERS(Produit[est_article_divers] = FALSE()))
+			RETURN
+				IF(NOT ISBLANK(Precedent), DIVIDE(Actuel - Precedent, Precedent))
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 004b8456-71a8-53af-bd1e-d6855abfb99c
+
+	/// Hausse des prix avant remise, aux quantités vendues de la période. Périmètre constant, références vendues les deux années.
+	measure 'Effet prix' =
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR DerniereVente = [Dernière date de vente]
+			VAR PeriodeN1 =
+				CALCULATETABLE(
+					SAMEPERIODLASTYEAR('Date'[date_jour]),
+					KEEPFILTERS('Date'[date_jour] <= DerniereVente)
+				)
+			VAR References =
+				FILTER(
+					ADDCOLUMNS(
+						CALCULATETABLE(VALUES(Produit[produit_key]), KEEPFILTERS(Produit[est_article_divers] = FALSE())),
+						"@qte", CALCULATE([Quantité vendue], KEEPFILTERS(Ventes[perimetre_constant] = TRUE()), KEEPFILTERS(Ventes[est_retour] = FALSE())),
+						"@prix", CALCULATE(AVERAGE(Ventes[prix_unitaire_ttc]), KEEPFILTERS(Ventes[perimetre_constant] = TRUE()), KEEPFILTERS(Ventes[est_retour] = FALSE())),
+						"@prix_n1", CALCULATE(AVERAGE(Ventes[prix_unitaire_ttc]), PeriodeN1, KEEPFILTERS(Ventes[perimetre_constant] = TRUE()), KEEPFILTERS(Ventes[est_retour] = FALSE()))
+					),
+					NOT ISBLANK([@prix]) && NOT ISBLANK([@prix_n1])
+				)
+			RETURN
+				IF(
+					MIN('Date'[date_jour]) >= EDATE(PremierJour, 12),
+					DIVIDE(SUMX(References, [@qte] * [@prix]), SUMX(References, [@qte] * [@prix_n1])) - 1
+				)
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: 868df835-4309-55ad-9ab6-5ca6e8a93358
+
+	/// De combien les coûts d'achat de N-1 devaient être inférieurs aux coûts actuels pour que la hausse du taux de marge disparaisse.
+	measure 'Écart de coût N-1 annulant la hausse de marge' =
+			VAR TauxN1 = [Taux de marge N-1]
+			RETURN
+				IF(NOT ISBLANK(TauxN1), 1 - DIVIDE(1 - [Taux de marge], 1 - TauxN1))
+		formatString: 0.0\ %
+		displayFolder: 2. Comparaison N, N-1
+		lineageTag: db08a350-526a-51e1-8c93-48ddd87cc63a
+
+	/// Objectif de CA HT de la période, mois à venir compris. Pas de sens par produit ni par jour : vide si un produit est filtré.
+	measure 'Objectif CA HT' = IF(NOT ISCROSSFILTERED(Produit), SUM(Objectifs[objectif_ca_ht]))
+		formatString: #,0\ "€"
+		displayFolder: 3. Objectifs
+		lineageTag: 314e3ad3-770f-5566-8afe-4d4b4e7f10e8
+
+	/// Objectif des seuls mois déjà vendus. À comparer au réalisé.
+	measure 'Objectif CA HT à date' =
+			VAR DerniereVente = [Dernière date de vente]
+			RETURN
+				CALCULATE([Objectif CA HT], KEEPFILTERS('Date'[date_jour] <= DerniereVente))
+		formatString: #,0\ "€"
+		displayFolder: 3. Objectifs
+		lineageTag: 1ca07ac7-80c1-54c0-ae86-af9117bb0425
+
+	/// Réalisé des mois qui ont un objectif (2026). Évite de comparer les ventes de 2025 aux objectifs de 2026.
+	measure 'CA HT des mois avec objectif' =
+			VAR MoisAvecObjectif = CALCULATETABLE(VALUES('Date'[annee_mois]), Objectifs)
+			RETURN
+				CALCULATE([CA HT], KEEPFILTERS(MoisAvecObjectif))
+		formatString: #,0\ "€"
+		displayFolder: 3. Objectifs
+		lineageTag: bfa3081a-0e4e-52f4-9b93-94945d7eb8dc
+
+	/// Réalisé / objectif à date, au mois ou au-delà.
+	measure 'Taux d''atteinte' = DIVIDE([CA HT des mois avec objectif], [Objectif CA HT à date])
+		formatString: 0.0\ %
+		displayFolder: 3. Objectifs
+		lineageTag: 392cf960-0628-52a9-b3f8-b756d3244d53
+
+	/// Réalisé moins objectif à date, en euros HT.
+	measure 'Écart à l''objectif' =
+			VAR Objectif = [Objectif CA HT à date]
+			RETURN
+				IF(NOT ISBLANK(Objectif), [CA HT des mois avec objectif] - Objectif)
+		formatString: +#,0\ "€";-#,0\ "€";0\ "€"
+		displayFolder: 3. Objectifs
+		lineageTag: df5737f2-deba-5792-b8b6-ff89e9ef908c
+
+	/// Nombre de magasins qui atteignent leur objectif sur la période choisie.
+	measure 'Magasins à l''objectif' =
+			IF(
+				NOT ISBLANK([Objectif CA HT à date]),
+				COUNTROWS(FILTER(VALUES(Magasin[code_magasin]), [Taux d'atteinte] >= 1)) + 0
+			)
+		formatString: #,0
+		displayFolder: 3. Objectifs
+		lineageTag: 7607bbf3-f1be-5647-8268-c9a3b63549e3
+
+	/// Nombre de mois vendus où l'objectif est atteint.
+	measure 'Mois à l''objectif' =
+			IF(
+				NOT ISBLANK([Objectif CA HT à date]),
+				COUNTROWS(FILTER(VALUES('Date'[annee_mois]), [Taux d'atteinte] >= 1)) + 0
+			)
+		formatString: #,0
+		displayFolder: 3. Objectifs
+		lineageTag: 43831de2-b40b-57d4-ae42-8d2b460e9fa3
+
+	/// Tickets supplémentaires par jour ouvert pour atteindre l'objectif, au panier moyen actuel. Vide si l'objectif est atteint.
+	measure 'Tickets manquants par jour d''ouverture' =
+			VAR MoisAvecObjectif = CALCULATETABLE(VALUES('Date'[annee_mois]), Objectifs)
+			VAR Manque = -[Écart à l'objectif]
+			RETURN
+				IF(
+					Manque > 0,
+					CALCULATE(DIVIDE(DIVIDE(Manque, [Panier moyen HT]), [Jours d'ouverture]), KEEPFILTERS(MoisAvecObjectif))
+				)
+		formatString: #,0.0
+		displayFolder: 3. Objectifs
+		lineageTag: 7fcfe1b0-dda7-54aa-8d6c-ebd4af49dab1
+
+	/// Rang du produit par CA HT, parmi les produits affichés. Hors articles divers.
+	measure 'Rang produit' =
+			IF(
+				HASONEVALUE(Produit[libelle]) && NOT ISBLANK([CA HT hors articles divers]),
+				RANKX(ALLSELECTED(Produit[libelle]), [CA HT hors articles divers])
+			)
+		formatString: #,0
+		displayFolder: 4. Produits et opérations
+		lineageTag: 0d12fd9e-73b5-5b36-a7b2-4e2c10a197e3
+
+	/// CA HT des références actives et créées avant le début de la période. À utiliser pour le flop : écarte les nouveautés et les articles arrêtés.
+	measure 'CA HT références comparables' =
+			VAR Debut = MIN('Date'[date_jour])
+			RETURN
+				CALCULATE(
+					[CA HT hors articles divers],
+					KEEPFILTERS(Produit[actif] = TRUE()),
+					KEEPFILTERS(Produit[date_creation] < Debut)
+				)
+		formatString: #,0\ "€"
+		displayFolder: 4. Produits et opérations
+		lineageTag: 35732a73-ca86-59d8-8264-bb54467b1a8f
+
+	/// Concentration du CA sur les 10 meilleures références de la période.
+	measure 'Part du CA des 10 premières références' =
+			VAR Top10 = TOPN(10, ALLSELECTED(Produit[libelle]), [CA HT hors articles divers])
+			RETURN
+				DIVIDE(
+					CALCULATE([CA HT hors articles divers], Top10),
+					CALCULATE([CA HT hors articles divers], ALLSELECTED(Produit[libelle]))
+				)
+		formatString: 0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: d68479c9-1c21-5cb7-b6c9-dc5da5d7391e
+
+	/// Part du CA HT faite par ce produit et tous les mieux classés (courbe de Pareto).
+	measure 'Part cumulée du CA' =
+			VAR Actuel = [CA HT hors articles divers]
+			VAR Produits = ADDCOLUMNS(ALLSELECTED(Produit[libelle]), "@ca", [CA HT hors articles divers])
+			RETURN
+				IF(
+					HASONEVALUE(Produit[libelle]) && NOT ISBLANK(Actuel),
+					DIVIDE(SUMX(FILTER(Produits, [@ca] >= Actuel), [@ca]), SUMX(Produits, [@ca]))
+				)
+		formatString: 0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: f90f70db-5cb2-5c35-8300-f7540fd1e937
+
+	/// Montant HT de toutes les remises accordées.
+	measure 'Remises HT' = SUM(Ventes[remise_ht])
+		formatString: #,0\ "€"
+		displayFolder: 4. Produits et opérations
+		lineageTag: ef325b2c-1747-5aea-b324-b9eff38c1bd8
+
+	/// Coût HT des soldes de janvier (20 %) et de la foire aux vins (15 %).
+	measure 'Remises HT des opérations' =
+			SUMX(
+				FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1),
+				Ventes[remise_ht]
+			)
+		formatString: #,0\ "€"
+		displayFolder: 4. Produits et opérations
+		lineageTag: 83496708-cb4f-5f55-b2a9-7173b74b844a
+
+	/// Coût HT de la remise de 10 % accordée toute l'année.
+	measure 'Remises HT permanentes' = [Remises HT] - [Remises HT des opérations]
+		formatString: #,0\ "€"
+		displayFolder: 4. Produits et opérations
+		lineageTag: fd0c7679-1ea9-550d-ae19-b6b366c632dd
+
+	/// Effet de l'opération sur les quantités des catégories remisées, par rapport aux autres catégories et aux 28 jours suivants. Afficher par opération et par année.
+	measure 'Effet opération quantités' =
+			VAR Operation = SELECTEDVALUE('Date'[operation_commerciale], "Aucune")
+			VAR Debut = MIN('Date'[date_jour])
+			VAR Fin = MAX('Date'[date_jour])
+			VAR FinApres = Fin + 28
+			VAR Cibles =
+				CALCULATETABLE(
+					DISTINCT(
+						SELECTCOLUMNS(
+							FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1),
+							"@categorie", RELATED(Produit[categorie])
+						)
+					),
+					REMOVEFILTERS(Produit)
+				)
+			VAR Stables =
+				FILTER(
+					ALL(Produit),
+					NOT Produit[est_article_divers]
+						&& Produit[date_creation] <= Debut
+						&& (ISBLANK(Produit[date_arret]) || Produit[date_arret] > FinApres)
+				)
+			VAR Cible = FILTER(Stables, Produit[categorie] IN Cibles)
+			VAR Temoin = FILTER(Stables, NOT Produit[categorie] IN Cibles)
+			VAR Magasins = FILTER(VALUES(Magasin[code_magasin]), NOT Magasin[code_magasin] IN {"BX01", "TAL1"})
+			VAR Pendant = DATESBETWEEN('Date'[date_jour], Debut, Fin)
+			VAR Apres = DATESBETWEEN('Date'[date_jour], Fin + 1, FinApres)
+			VAR EvolutionCible = DIVIDE(CALCULATE([Quantité vendue], Cible, Magasins, Pendant), CALCULATE([Quantité vendue], Cible, Magasins, Apres))
+			VAR EvolutionTemoin = DIVIDE(CALCULATE([Quantité vendue], Temoin, Magasins, Pendant), CALCULATE([Quantité vendue], Temoin, Magasins, Apres))
+			RETURN
+				IF(
+					Operation <> "Aucune" && HASONEVALUE('Date'[annee]) && NOT ISBLANK(EvolutionTemoin),
+					DIVIDE(EvolutionCible, EvolutionTemoin) - 1
+				)
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: e0a8afad-d8be-5e53-9fd7-b0b64a354593
+
+	/// Effet de l'opération sur le CA HT des catégories remisées, par rapport aux autres catégories et aux 28 jours suivants. Afficher par opération et par année.
+	measure 'Effet opération CA HT' =
+			VAR Operation = SELECTEDVALUE('Date'[operation_commerciale], "Aucune")
+			VAR Debut = MIN('Date'[date_jour])
+			VAR Fin = MAX('Date'[date_jour])
+			VAR FinApres = Fin + 28
+			VAR Cibles =
+				CALCULATETABLE(
+					DISTINCT(
+						SELECTCOLUMNS(
+							FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1),
+							"@categorie", RELATED(Produit[categorie])
+						)
+					),
+					REMOVEFILTERS(Produit)
+				)
+			VAR Stables =
+				FILTER(
+					ALL(Produit),
+					NOT Produit[est_article_divers]
+						&& Produit[date_creation] <= Debut
+						&& (ISBLANK(Produit[date_arret]) || Produit[date_arret] > FinApres)
+				)
+			VAR Cible = FILTER(Stables, Produit[categorie] IN Cibles)
+			VAR Temoin = FILTER(Stables, NOT Produit[categorie] IN Cibles)
+			VAR Magasins = FILTER(VALUES(Magasin[code_magasin]), NOT Magasin[code_magasin] IN {"BX01", "TAL1"})
+			VAR Pendant = DATESBETWEEN('Date'[date_jour], Debut, Fin)
+			VAR Apres = DATESBETWEEN('Date'[date_jour], Fin + 1, FinApres)
+			VAR EvolutionCible = DIVIDE(CALCULATE([CA HT], Cible, Magasins, Pendant), CALCULATE([CA HT], Cible, Magasins, Apres))
+			VAR EvolutionTemoin = DIVIDE(CALCULATE([CA HT], Temoin, Magasins, Pendant), CALCULATE([CA HT], Temoin, Magasins, Apres))
+			RETURN
+				IF(
+					Operation <> "Aucune" && HASONEVALUE('Date'[annee]) && NOT ISBLANK(EvolutionTemoin),
+					DIVIDE(EvolutionCible, EvolutionTemoin) - 1
+				)
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: 385b3b58-e1d9-5c8b-9306-d70fa2201634
+
+	/// Effet de l'opération sur la marge brute des catégories remisées, par rapport aux autres catégories et aux 28 jours suivants. Afficher par opération et par année.
+	measure 'Effet opération marge brute' =
+			VAR Operation = SELECTEDVALUE('Date'[operation_commerciale], "Aucune")
+			VAR Debut = MIN('Date'[date_jour])
+			VAR Fin = MAX('Date'[date_jour])
+			VAR FinApres = Fin + 28
+			VAR Cibles =
+				CALCULATETABLE(
+					DISTINCT(
+						SELECTCOLUMNS(
+							FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1),
+							"@categorie", RELATED(Produit[categorie])
+						)
+					),
+					REMOVEFILTERS(Produit)
+				)
+			VAR Stables =
+				FILTER(
+					ALL(Produit),
+					NOT Produit[est_article_divers]
+						&& Produit[date_creation] <= Debut
+						&& (ISBLANK(Produit[date_arret]) || Produit[date_arret] > FinApres)
+				)
+			VAR Cible = FILTER(Stables, Produit[categorie] IN Cibles)
+			VAR Temoin = FILTER(Stables, NOT Produit[categorie] IN Cibles)
+			VAR Magasins = FILTER(VALUES(Magasin[code_magasin]), NOT Magasin[code_magasin] IN {"BX01", "TAL1"})
+			VAR Pendant = DATESBETWEEN('Date'[date_jour], Debut, Fin)
+			VAR Apres = DATESBETWEEN('Date'[date_jour], Fin + 1, FinApres)
+			VAR EvolutionCible = DIVIDE(CALCULATE([Marge brute], Cible, Magasins, Pendant), CALCULATE([Marge brute], Cible, Magasins, Apres))
+			VAR EvolutionTemoin = DIVIDE(CALCULATE([Marge brute], Temoin, Magasins, Pendant), CALCULATE([Marge brute], Temoin, Magasins, Apres))
+			RETURN
+				IF(
+					Operation <> "Aucune" && HASONEVALUE('Date'[annee]) && NOT ISBLANK(EvolutionTemoin),
+					DIVIDE(EvolutionCible, EvolutionTemoin) - 1
+				)
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: 4c3c5ef2-d594-5c4c-832d-5b7a8a6ca7f5
+
+	/// Hausse des quantités qu'il faudrait pour que la remise ne coûte rien = remise / (marge plein tarif - remise). Afficher par opération, année et catégorie.
+	measure 'Volume nécessaire pour compenser la remise' =
+			VAR Remisees = FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1)
+			VAR Taux = MAXX(Remisees, ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2))
+			VAR Cibles = DISTINCT(SELECTCOLUMNS(Remisees, "@categorie", RELATED(Produit[categorie])))
+			VAR Vendues = FILTER(Ventes, NOT Ventes[est_retour] && RELATED(Produit[categorie]) IN Cibles)
+			VAR PleinTarif = SUMX(Vendues, Ventes[ca_ht] + Ventes[remise_ht])
+			VAR MargePleinTarif = 1 - DIVIDE(SUMX(Vendues, Ventes[cout_achat_ht]), PleinTarif)
+			RETURN
+				IF(
+					SELECTEDVALUE('Date'[operation_commerciale], "Aucune") <> "Aucune" && NOT ISBLANK(Taux),
+					DIVIDE(Taux, MargePleinTarif - Taux)
+				)
+		formatString: +0.0\ %;-0.0\ %;0.0\ %
+		displayFolder: 4. Produits et opérations
+		lineageTag: ee8796ab-aa73-597f-8d4a-ffaa7706641b
+
+	/// Date du dernier inventaire de la période choisie. Toutes les mesures « fin de période » s'y réfèrent.
+	measure 'Dernier inventaire' =
+			VAR Cle = CALCULATE(MAX(Stocks[date_key]), REMOVEFILTERS(Produit), REMOVEFILTERS(Magasin))
+			RETURN
+				IF(
+					NOT ISBLANK(Cle),
+					DATE(QUOTIENT(Cle, 10000), QUOTIENT(MOD(Cle, 10000), 100), MOD(Cle, 100))
+				)
+		formatString: dd/mm/yyyy
+		displayFolder: 5. Stocks
+		lineageTag: f6c7d9fe-35a2-50b5-be92-4fb33c729865
+
+	/// Unités en stock au dernier inventaire de la période. Ne s'additionne pas d'un mois à l'autre.
+	measure 'Stock fin de période' =
+			VAR Inventaire = [Dernier inventaire]
+			RETURN
+				CALCULATE(SUM(Stocks[stock_fin_mois]), 'Date'[date_jour] = Inventaire)
+		formatString: #,0
+		displayFolder: 5. Stocks
+		lineageTag: 6cf075a4-f4ac-5d52-95f5-3f00480a011c
+
+	/// Stock du dernier inventaire de la période, au coût d'achat actuel.
+	measure 'Valeur du stock HT' =
+			VAR Inventaire = [Dernier inventaire]
+			RETURN
+				CALCULATE(SUM(Stocks[valeur_stock_ht]), 'Date'[date_jour] = Inventaire)
+		formatString: #,0\ "€"
+		displayFolder: 5. Stocks
+		lineageTag: 4116fb64-a5ff-50d8-9f21-7fba72b6967a
+
+	/// Unités vendues par jour sur les 91 jours qui précèdent le dernier inventaire, retours déduits. Début 2025 : jours disponibles seulement.
+	measure 'Ventes par jour (91 jours)' =
+			VAR Inventaire = [Dernier inventaire]
+			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
+			VAR Debut = MAX(Inventaire - 90, PremierJour)
+			VAR Magasins = VALUES(Magasin[code_magasin])
+			RETURN
+				IF(
+					NOT ISBLANK(Inventaire),
+					DIVIDE(
+						CALCULATE(
+							[Quantité vendue],
+							DATESBETWEEN('Date'[date_jour], Debut, Inventaire),
+							KEEPFILTERS(Produit[est_article_divers] = FALSE()),
+							REMOVEFILTERS(Magasin),
+							Magasins
+						),
+						Inventaire - Debut + 1
+					)
+				)
+		formatString: #,0.0
+		displayFolder: 5. Stocks
+		lineageTag: ef7288ed-595c-510b-80f5-e8efcf667115
+
+	/// Nombre de jours de ventes en stock, au rythme des 91 derniers jours.
+	measure 'Couverture (jours)' = DIVIDE([Stock fin de période], [Ventes par jour (91 jours)])
+		formatString: #,0
+		displayFolder: 5. Stocks
+		lineageTag: 43d471df-3a18-5b91-96fe-68c511090424
+
+	/// Références à stock zéro au dernier inventaire, par magasin. Hors articles arrêtés.
+	measure 'Ruptures fin de période' =
+			VAR Inventaire = [Dernier inventaire]
+			RETURN
+				CALCULATE(COUNTROWS(Stocks), KEEPFILTERS(Stocks[est_rupture] = TRUE()), 'Date'[date_jour] = Inventaire)
+		formatString: #,0
+		displayFolder: 5. Stocks
+		lineageTag: 93134d30-ab2c-5005-8a0e-3af84cd37780
+
+	/// Part des références à stock zéro, en moyenne sur les inventaires de la période. Hors articles arrêtés.
+	measure 'Taux de rupture' =
+			DIVIDE(
+				CALCULATE(COUNTROWS(Stocks), KEEPFILTERS(Stocks[est_rupture] = TRUE())),
+				CALCULATE(COUNTROWS(Stocks), KEEPFILTERS(Stocks[article_arrete] = FALSE()))
+			)
+		formatString: 0.0\ %
+		displayFolder: 5. Stocks
+		lineageTag: d07933ac-9ac9-5419-ba48-274797ed4fdc
+
+	/// CA HT quotidien habituel (12 mois) des références en rupture au dernier inventaire. Sert à prioriser les vérifications : les ventes ne baissent pas après une rupture relevée.
+	measure 'CA HT exposé par jour' =
+			VAR Inventaire = [Dernier inventaire]
+			VAR Debut = EDATE(Inventaire + 1, -12)
+			VAR Ruptures =
+				CALCULATETABLE(
+					SUMMARIZE(Stocks, Magasin[code_magasin], Produit[produit_key], Produit[date_creation]),
+					'Date'[date_jour] = Inventaire,
+					KEEPFILTERS(Stocks[est_rupture] = TRUE())
+				)
+			RETURN
+				SUMX(
+					Ruptures,
+					VAR Code = Magasin[code_magasin]
+					VAR DebutVente = MAX(Debut, Produit[date_creation])
+					VAR DebutTravaux = MAX(DebutVente, DATE(2026, 2, 2))
+					VAR FinTravaux = MIN(Inventaire, DATE(2026, 2, 22))
+					VAR JoursFermes = IF(Code = "BX01", MAX(0, INT(FinTravaux - DebutTravaux) + 1), 0)
+					RETURN
+						DIVIDE(
+							CALCULATE(
+								[CA HT],
+								DATESBETWEEN('Date'[date_jour], Debut, Inventaire),
+								REMOVEFILTERS(Magasin),
+								Magasin[code_magasin] = Code
+							),
+							INT(Inventaire - DebutVente) + 1 - JoursFermes
+						)
+				)
+		formatString: #,0\ "€"
+		displayFolder: 5. Stocks
+		lineageTag: 7c0248dd-fd72-57e3-b212-a03c0792c9f5
+
+	/// Couples magasin et référence avec plus de 180 jours de ventes en stock, ou du stock sans aucune vente sur 91 jours.
+	measure 'Références en surstock' =
+			VAR Inventaire = [Dernier inventaire]
+			VAR Lignes =
+				ADDCOLUMNS(
+					CALCULATETABLE(
+						SUMMARIZE(Stocks, Magasin[code_magasin], Produit[produit_key]),
+						'Date'[date_jour] = Inventaire,
+						KEEPFILTERS(Stocks[stock_fin_mois] > 0)
+					),
+					"@stock", [Stock fin de période],
+					"@ventes", [Ventes par jour (91 jours)]
+				)
+			VAR Surstocks = FILTER(Lignes, [@ventes] <= 0 || [@stock] > 180 * [@ventes])
+			RETURN
+				COUNTROWS(Surstocks)
+		formatString: #,0
+		displayFolder: 5. Stocks
+		lineageTag: 5774ee5c-1677-5005-a585-c8aa91fac062
+
+	/// Valeur au coût d'achat des références en surstock. À lire avec la saison : l'été écoule presque tout.
+	measure 'Valeur des surstocks HT' =
+			VAR Inventaire = [Dernier inventaire]
+			VAR Lignes =
+				ADDCOLUMNS(
+					CALCULATETABLE(
+						SUMMARIZE(Stocks, Magasin[code_magasin], Produit[produit_key]),
+						'Date'[date_jour] = Inventaire,
+						KEEPFILTERS(Stocks[stock_fin_mois] > 0)
+					),
+					"@stock", [Stock fin de période],
+					"@ventes", [Ventes par jour (91 jours)]
+				)
+			VAR Surstocks = FILTER(Lignes, [@ventes] <= 0 || [@stock] > 180 * [@ventes])
+			RETURN
+				SUMX(Surstocks, [Valeur du stock HT])
+		formatString: #,0\ "€"
+		displayFolder: 5. Stocks
+		lineageTag: 8640e1c9-4f39-56d6-a788-6f709aad7463
+
+	/// Valeur des surstocks / valeur totale du stock.
+	measure 'Part du stock en surstock' = DIVIDE([Valeur des surstocks HT], [Valeur du stock HT])
+		formatString: 0.0\ %
+		displayFolder: 5. Stocks
+		lineageTag: 0954550c-5546-5046-ba4c-8e5c1288832f
+
+	/// CA HT du click & collect, suivi depuis le 01/10/2026.
+	measure 'CA HT click & collect' = CALCULATE([CA HT], KEEPFILTERS(Ventes[canal] = "click_collect"))
+		formatString: #,0\ "€"
+		displayFolder: 6. Click & collect
+		lineageTag: 74d35f12-5a3c-5d35-afb8-defb6c78d102
+
+	/// Part du CA HT faite en click & collect, calculée seulement depuis le 01/10/2026, date de début du suivi.
+	measure 'Part du click & collect' = DIVIDE([CA HT click & collect], CALCULATE([CA HT], KEEPFILTERS('Date'[date_jour] >= DATE(2026, 10, 1))))
+		formatString: 0.0\ %
+		displayFolder: 6. Click & collect
+		lineageTag: 79427135-f93c-5dbc-8ca7-bf761f7afc56
+
+	/// Part des tickets de vente en click & collect depuis le 01/10/2026.
+	measure 'Part des tickets click & collect' = DIVIDE(CALCULATE([Tickets de vente], KEEPFILTERS(Ventes[canal] = "click_collect")), CALCULATE([Tickets de vente], KEEPFILTERS('Date'[date_jour] >= DATE(2026, 10, 1))))
+		formatString: 0.0\ %
+		displayFolder: 6. Click & collect
+		lineageTag: f43773d8-b9b3-52f1-ac4a-5d98cb21be34
+
+	/// CA HT des tickets de vente en click & collect / nombre de ces tickets, hors retours.
+	measure 'Panier moyen click & collect HT' = CALCULATE([Panier moyen HT], KEEPFILTERS(Ventes[canal] = "click_collect"), KEEPFILTERS(Ventes[est_retour] = FALSE()))
+		formatString: #,0.00\ "€"
+		displayFolder: 6. Click & collect
+		lineageTag: 457727c9-8747-5b95-a9c0-648978dfd726
+
+	/// Même calcul pour les ventes en magasin, depuis le 01/10/2026 pour comparer sur la même période.
+	measure 'Panier moyen en magasin HT' = CALCULATE([Panier moyen HT], KEEPFILTERS(Ventes[canal] = "magasin"), KEEPFILTERS('Date'[date_jour] >= DATE(2026, 10, 1)), KEEPFILTERS(Ventes[est_retour] = FALSE()))
+		formatString: #,0.00\ "€"
+		displayFolder: 6. Click & collect
+		lineageTag: f263b6ea-7d66-5b24-a9f4-e56e4624ada5
+
+	column Colonne
+		isHidden
+		lineageTag: 9a67653d-2465-5de8-8b64-fdbcfd7d9216
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Colonne]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Mesures = calculated
+		mode: import
+		source = ROW("Colonne", BLANK())
+
+	annotation PBI_Id = b06aabdfca135348b13d7a9fb88068f3

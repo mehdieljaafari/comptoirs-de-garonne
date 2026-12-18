@@ -1,0 +1,136 @@
+table Magasin
+	lineageTag: eb266e0f-4ca1-406f-ad67-3a1d28b425d5
+
+	column magasin_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8f042b3b-603e-428a-bc08-61750c503a01
+		summarizeBy: none
+		sourceColumn: magasin_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column code_magasin
+		dataType: string
+		lineageTag: ffc491d9-b82f-470a-91bd-98795dbf81c0
+		summarizeBy: none
+		sourceColumn: code_magasin
+
+		annotation SummarizationSetBy = Automatic
+
+	column nom_magasin
+		dataType: string
+		lineageTag: 6e38c134-0aa5-4372-b45d-5618967cd78f
+		summarizeBy: none
+		sourceColumn: nom_magasin
+
+		annotation SummarizationSetBy = Automatic
+
+	column ville
+		dataType: string
+		lineageTag: 7fe5ccd3-6628-488e-80b8-c44aab9c82fd
+		summarizeBy: none
+		sourceColumn: ville
+
+		annotation SummarizationSetBy = Automatic
+
+	column departement
+		dataType: string
+		lineageTag: 97be7b74-914f-493c-811f-a7f36e009ca0
+		summarizeBy: none
+		sourceColumn: departement
+
+		annotation SummarizationSetBy = Automatic
+
+	column surface_m2
+		dataType: int64
+		formatString: 0
+		lineageTag: 89c30931-578b-4845-9acf-5ec5b4d4d80f
+		summarizeBy: none
+		sourceColumn: surface_m2
+
+		annotation SummarizationSetBy = User
+
+	column date_ouverture
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 84a460a3-d3a4-4a19-a457-9d282ac2f367
+		summarizeBy: none
+		sourceColumn: date_ouverture
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ouvert_dimanche
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c62dd3a4-f7dd-440a-9dd9-2c1bc4db26e9
+		summarizeBy: none
+		sourceColumn: ouvert_dimanche
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_historique
+		dataType: string
+		lineageTag: 88a1455a-f4bd-41d4-9b17-948515de929d
+		summarizeBy: none
+		sourceColumn: region_historique
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_actuelle
+		dataType: string
+		lineageTag: c7e0a029-aae5-428b-b37b-d7f4393ea711
+		summarizeBy: none
+		sourceColumn: region_actuelle
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_debut
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 125e217a-d4ca-43d2-89bd-d00493009110
+		summarizeBy: none
+		sourceColumn: date_debut
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column date_fin
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: f82b6cb0-fec2-4d4c-8aa0-93eefa3c6682
+		summarizeBy: none
+		sourceColumn: date_fin
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column est_version_actuelle
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 42fe3c79-d27c-4c3a-99c4-c7d23ba184ff
+		summarizeBy: none
+		sourceColumn: est_version_actuelle
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Magasin = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_dim_magasin = Source{[Schema="dwh",Item="dim_magasin"]}[Data]
+				in
+				    dwh_dim_magasin
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

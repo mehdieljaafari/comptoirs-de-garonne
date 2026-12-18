@@ -1,0 +1,4 @@
+# Fichiers locaux de Power BI : à ne pas versionner
+# cache.abf contient toutes les données importées
+**/.pbi/cache.abf
+**/.pbi/localSettings.json

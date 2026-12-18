@@ -1,0 +1,132 @@
+table Date
+	lineageTag: 0850a2d5-6d5b-4adf-8f5b-474f5c9106b6
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9ee57df9-b22c-4e01-a1dc-f67b65da4182
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = User
+
+	column date_jour
+		dataType: dateTime
+		isKey
+		formatString: Long Date
+		lineageTag: d7560e5b-219f-41f3-908b-786215179340
+		summarizeBy: none
+		sourceColumn: date_jour
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annee
+		dataType: int64
+		formatString: 0
+		lineageTag: 543b4be6-bf35-4552-a32a-634d58df1cb6
+		summarizeBy: none
+		sourceColumn: annee
+
+		annotation SummarizationSetBy = User
+
+	column trimestre
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b3c2bde-3d9d-4ddf-b502-5f7f9204b76a
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = User
+
+	column mois
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3f994351-14de-4d0f-8383-36a9643f24dc
+		summarizeBy: none
+		sourceColumn: mois
+
+		annotation SummarizationSetBy = User
+
+	column nom_mois
+		dataType: string
+		lineageTag: 73beb2b9-74ea-48de-ab04-1f0d83620e78
+		summarizeBy: none
+		sourceColumn: nom_mois
+		sortByColumn: mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column annee_mois
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 926f0d01-b706-4749-b379-2a5e9b7d92f1
+		summarizeBy: none
+		sourceColumn: annee_mois
+
+		annotation SummarizationSetBy = User
+
+	column libelle_mois
+		dataType: string
+		lineageTag: 0cd3e4f6-2f63-4b5c-91d2-afc390255010
+		summarizeBy: none
+		sourceColumn: libelle_mois
+		sortByColumn: annee_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column jour_semaine
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a2460255-52c1-4a6f-ba9f-4261022c4867
+		summarizeBy: none
+		sourceColumn: jour_semaine
+
+		annotation SummarizationSetBy = User
+
+	column nom_jour
+		dataType: string
+		lineageTag: 39dfcc4f-4440-46bc-9730-aacd7042f2f7
+		summarizeBy: none
+		sourceColumn: nom_jour
+		sortByColumn: jour_semaine
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_fin_mois
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 577952bd-c065-4769-b676-e14add78d653
+		summarizeBy: none
+		sourceColumn: est_fin_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column operation_commerciale
+		dataType: string
+		lineageTag: 75fb5fa6-cc1d-475b-b5f6-7d6ab9e4625e
+		summarizeBy: none
+		sourceColumn: operation_commerciale
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_dim_date = Source{[Schema="dwh",Item="dim_date"]}[Data],
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_dim_date,{{"annee", Int64.Type}, {"trimestre", Int64.Type}, {"mois", Int64.Type}, {"jour_semaine", Int64.Type}})
+				in
+				    #"Type modifié"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
