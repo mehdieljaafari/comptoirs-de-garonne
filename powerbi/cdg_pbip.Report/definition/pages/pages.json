@@ -1,7 +1,10 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.1.0/schema.json",
   "pageOrder": [
-    "6704a6452882db07b0e0"
+    "synthese",
+    "magasins",
+    "produits",
+    "stocks"
   ],
-  "activePageName": "6704a6452882db07b0e0"
+  "activePageName": "stocks"
 }

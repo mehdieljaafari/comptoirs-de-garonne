@@ -1,0 +1,48 @@
+table 'Organisation des régions'
+	lineageTag: 57c76e16-560f-528c-9a44-9cf88be5e5b0
+
+	column 'Organisation des régions'
+		lineageTag: e5b71629-0dbe-5b32-9253-ac5b016abd93
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Organisation des régions Ordre'
+
+		relatedColumnDetails
+			groupByColumn: 'Organisation des régions Champs'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Organisation des régions Champs'
+		isHidden
+		lineageTag: 841dd446-f010-5873-b972-1ce4d2bd76e7
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Organisation des régions Ordre'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Organisation des régions Ordre'
+		isHidden
+		formatString: 0
+		lineageTag: dea86d3d-493c-52bb-a3ac-104696f75aeb
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Organisation des régions' = calculated
+		mode: import
+		source =
+				{
+				    ("Organisation actuelle", NAMEOF('Magasin'[region_actuelle]), 0),
+				    ("Organisation au moment de la vente", NAMEOF('Magasin'[region_historique]), 1)
+				}
+
+	annotation PBI_Id = 17fe98b608c25085bd8cedffd0c5a096
+

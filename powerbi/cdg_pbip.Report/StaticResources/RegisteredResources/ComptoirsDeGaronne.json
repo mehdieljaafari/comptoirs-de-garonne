@@ -1,0 +1,63 @@
+{
+  "name": "Comptoirs de Garonne",
+  "dataColors": [
+    "#257DE0",
+    "#8C8C8C",
+    "#F47230",
+    "#00B894",
+    "#F2A600",
+    "#EE7FAC",
+    "#008A17",
+    "#6A4CE2"
+  ],
+  "foreground": "#191919",
+  "background": "#FFFFFF",
+  "tableAccent": "#257DE0",
+  "good": "#0AAC23",
+  "neutral": "#EFEFEF",
+  "bad": "#DC3C3D",
+  "visualStyles": {
+    "tableEx": {
+      "*": {
+        "actionButtonSection": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "actionButtonSection": [
+          {
+            "show": false
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F5F5F5"
+              }
+            },
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F5F5F5"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

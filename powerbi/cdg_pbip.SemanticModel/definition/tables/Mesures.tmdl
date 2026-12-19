@@ -59,11 +59,14 @@ table Mesures
 		displayFolder: 1. Activité
 		lineageTag: 2d5c9f6b-ef22-52c2-a59b-b24d7b76e61e
 
-	/// CA HT / surface de vente. Comparer les magasins sur une même période, 12 mois de préférence.
+	/// CA HT / surface de vente des magasins ouverts sur la période. Comparer les magasins sur une même période, 12 mois de préférence.
 	measure 'CA HT par m²' =
 			DIVIDE(
 				[CA HT],
-				SUMX(VALUES(Magasin[code_magasin]), CALCULATE(MAX(Magasin[surface_m2])))
+				SUMX(
+					FILTER(VALUES(Magasin[code_magasin]), [Jours d'ouverture] > 0),
+					CALCULATE(MAX(Magasin[surface_m2]))
+				)
 			)
 		formatString: #,0\ "€"
 		displayFolder: 1. Activité
@@ -90,8 +93,8 @@ table Mesures
 		displayFolder: 1. Activité
 		lineageTag: c81650b9-82ef-5a59-9d5d-6a9eedac8502
 
-	/// CA HT des mêmes jours un an plus tôt, arrêté au dernier jour vendu. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'CA HT N-1' =
+	/// CA HT des mêmes jours l'année précédente, arrêté au dernier jour vendu. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'CA HT année précédente' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -105,26 +108,26 @@ table Mesures
 					CALCULATE([CA HT], PeriodeN1)
 				)
 		formatString: #,0\ "€"
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: 4c338058-c0eb-5833-9917-0ff0d3d69d44
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: 55276e8d-f11d-52d5-bc88-cd27490b27f0
 
-	/// Évolution du CA HT par rapport à N-1, ouvertures et fermetures comprises.
+	/// Évolution du CA HT par rapport à l'année précédente, ouvertures et fermetures comprises.
 	measure 'Évolution CA HT' =
-			VAR Precedent = [CA HT N-1]
+			VAR Precedent = [CA HT année précédente]
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE([CA HT] - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: e578b27d-9dd9-5cfa-8505-a4b6492ca07c
 
 	/// CA HT sans Talence (ouvert en septembre 2025) ni Bordeaux Chartrons en février (travaux en 2026).
 	measure 'CA HT périmètre constant' = CALCULATE([CA HT], KEEPFILTERS(Ventes[perimetre_constant] = TRUE()))
 		formatString: #,0\ "€"
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: 7daf3914-5c79-5e5a-b881-4db2071004fd
 
-	/// CA HT à périmètre constant des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'CA HT N-1 périmètre constant' =
+	/// CA HT à périmètre constant des mêmes jours l'année précédente. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'CA HT année précédente périmètre constant' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -138,29 +141,29 @@ table Mesures
 					CALCULATE([CA HT périmètre constant], PeriodeN1)
 				)
 		formatString: #,0\ "€"
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: f89a6df9-48c5-5be1-a444-473d60d400cd
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: 0a4da15f-f79c-5def-a491-500ae85f9a29
 
 	/// Évolution comparable du CA HT, hors ouvertures et fermetures. À privilégier pour juger la croissance.
 	measure 'Évolution CA HT périmètre constant' =
-			VAR Precedent = [CA HT N-1 périmètre constant]
+			VAR Precedent = [CA HT année précédente périmètre constant]
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE([CA HT périmètre constant] - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: c1656367-a654-57ed-bb9f-d98af1f2120a
 
-	/// Gain ou perte de CA HT en euros par rapport à N-1. Par produit : montre le poids des arrêts de références.
+	/// Gain ou perte de CA HT en euros par rapport à l'année précédente. Par produit : montre le poids des arrêts de références.
 	measure 'Écart CA HT périmètre constant' =
-			VAR Precedent = [CA HT N-1 périmètre constant]
+			VAR Precedent = [CA HT année précédente périmètre constant]
 			RETURN
 				IF(NOT ISBLANK(Precedent), [CA HT périmètre constant] - Precedent)
 		formatString: +#,0\ "€";-#,0\ "€";0\ "€"
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: 4c9f6d79-e112-5b71-b716-12ca4628339a
 
-	/// Marge brute des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'Marge brute N-1' =
+	/// Marge brute des mêmes jours l'année précédente. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'Marge brute année précédente' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -174,20 +177,20 @@ table Mesures
 					CALCULATE([Marge brute], PeriodeN1)
 				)
 		formatString: #,0\ "€"
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: fc95d137-ffb1-5a70-8eb3-b7e5bcdae9cb
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: 94ca91d3-1d0d-5d36-9bf4-afedbaf158af
 
-	/// Évolution de la marge brute par rapport à N-1, au coût d'achat actuel.
+	/// Évolution de la marge brute par rapport à l'année précédente, au coût d'achat actuel.
 	measure 'Évolution marge brute' =
-			VAR Precedent = [Marge brute N-1]
+			VAR Precedent = [Marge brute année précédente]
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE([Marge brute] - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: 3969c873-e3eb-5950-9352-495b18c6a1e1
 
-	/// Taux de marge des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'Taux de marge N-1' =
+	/// Taux de marge des mêmes jours l'année précédente. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'Taux de marge année précédente' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -201,20 +204,20 @@ table Mesures
 					CALCULATE([Taux de marge], PeriodeN1)
 				)
 		formatString: 0.0\ %
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: 589ae083-dfe7-59d0-be60-40e0a332c260
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: 1afd72de-57be-55b1-b942-73f299df09b8
 
-	/// Écart de taux de marge avec N-1, en points. Surestimé si les coûts d'achat ont augmenté.
+	/// Écart de taux de marge avec l'année précédente, en points. Surestimé si les coûts d'achat ont augmenté.
 	measure 'Évolution taux de marge (points)' =
-			VAR Precedent = [Taux de marge N-1]
+			VAR Precedent = [Taux de marge année précédente]
 			RETURN
 				IF(NOT ISBLANK(Precedent), ([Taux de marge] - Precedent) * 100)
 		formatString: +0.0\ "pts";-0.0\ "pts";0.0\ "pts"
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: a9740b80-aeb3-55f5-a2b5-38b68d6f79d7
 
-	/// Tickets de vente des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'Tickets de vente N-1' =
+	/// Tickets de vente des mêmes jours l'année précédente. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'Tickets de vente année précédente' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -228,20 +231,20 @@ table Mesures
 					CALCULATE([Tickets de vente], PeriodeN1)
 				)
 		formatString: #,0
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: ccbb39f8-8f79-5fd2-853c-abaf2ee198a4
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: 2278297c-f457-56e8-8855-d679d5a21050
 
-	/// Évolution de la fréquentation par rapport à N-1.
+	/// Évolution de la fréquentation par rapport à l'année précédente.
 	measure 'Évolution tickets de vente' =
-			VAR Precedent = [Tickets de vente N-1]
+			VAR Precedent = [Tickets de vente année précédente]
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE([Tickets de vente] - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: b9812b39-09c8-59a4-b217-73cb4bba8d79
 
-	/// Panier moyen des mêmes jours un an plus tôt. Vide si une partie de la période n'a pas de N-1 (2025).
-	measure 'Panier moyen HT N-1' =
+	/// Panier moyen des mêmes jours l'année précédente. Vide si la période choisie n'a pas d'année précédente dans les données (2025).
+	measure 'Panier moyen HT année précédente' =
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR DerniereVente = [Dernière date de vente]
 			VAR PeriodeN1 =
@@ -255,16 +258,16 @@ table Mesures
 					CALCULATE([Panier moyen HT], PeriodeN1)
 				)
 		formatString: #,0.00\ "€"
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: 0b48897e-d107-56c8-83c0-ef08b1b5bcad
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: cd07b546-7d7c-5346-bad2-48af5dcf0d3a
 
-	/// Évolution du panier moyen HT par rapport à N-1.
+	/// Évolution du panier moyen HT par rapport à l'année précédente.
 	measure 'Évolution panier moyen' =
-			VAR Precedent = [Panier moyen HT N-1]
+			VAR Precedent = [Panier moyen HT année précédente]
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE([Panier moyen HT] - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: af8ca589-3265-5c36-b592-7bd578c9d80a
 
 	/// Effet volume : évolution des unités vendues, hors retours et articles divers.
@@ -285,7 +288,7 @@ table Mesures
 			RETURN
 				IF(NOT ISBLANK(Precedent), DIVIDE(Actuel - Precedent, Precedent))
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: 004b8456-71a8-53af-bd1e-d6855abfb99c
 
 	/// Hausse des prix avant remise, aux quantités vendues de la période. Périmètre constant, références vendues les deux années.
@@ -313,17 +316,17 @@ table Mesures
 					DIVIDE(SUMX(References, [@qte] * [@prix]), SUMX(References, [@qte] * [@prix_n1])) - 1
 				)
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
-		displayFolder: 2. Comparaison N, N-1
+		displayFolder: 2. Comparaison avec l'année précédente
 		lineageTag: 868df835-4309-55ad-9ab6-5ca6e8a93358
 
-	/// De combien les coûts d'achat de N-1 devaient être inférieurs aux coûts actuels pour que la hausse du taux de marge disparaisse.
-	measure 'Écart de coût N-1 annulant la hausse de marge' =
-			VAR TauxN1 = [Taux de marge N-1]
+	/// De combien les coûts d'achat de l'année précédente devaient être inférieurs aux coûts actuels pour que la hausse du taux de marge disparaisse.
+	measure 'Écart de coût année précédente annulant la hausse de marge' =
+			VAR TauxN1 = [Taux de marge année précédente]
 			RETURN
 				IF(NOT ISBLANK(TauxN1), 1 - DIVIDE(1 - [Taux de marge], 1 - TauxN1))
 		formatString: 0.0\ %
-		displayFolder: 2. Comparaison N, N-1
-		lineageTag: db08a350-526a-51e1-8c93-48ddd87cc63a
+		displayFolder: 2. Comparaison avec l'année précédente
+		lineageTag: aa97826b-9130-567e-8c2a-699cbdbe4526
 
 	/// Objectif de CA HT de la période, mois à venir compris. Pas de sens par produit ni par jour : vide si un produit est filtré.
 	measure 'Objectif CA HT' = IF(NOT ISCROSSFILTERED(Produit), SUM(Objectifs[objectif_ca_ht]))
@@ -584,22 +587,54 @@ table Mesures
 		displayFolder: 4. Produits et opérations
 		lineageTag: 4c3c5ef2-d594-5c4c-832d-5b7a8a6ca7f5
 
-	/// Hausse des quantités qu'il faudrait pour que la remise ne coûte rien = remise / (marge plein tarif - remise). Afficher par opération, année et catégorie.
+	/// Hausse des quantités à atteindre pour que l'opération ne fasse pas perdre de marge = remises de l'opération / marge restante des catégories remisées. Tient compte de la part réelle des articles remisés. Afficher par opération et par année.
 	measure 'Volume nécessaire pour compenser la remise' =
-			VAR Remisees = FILTER(Ventes, Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1)
-			VAR Taux = MAXX(Remisees, ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2))
+			VAR Remisees = FILTER(Ventes, NOT Ventes[est_retour] && Ventes[remise_ttc] > 0 && ROUND(DIVIDE(Ventes[remise_ttc], Ventes[prix_unitaire_ttc] * Ventes[quantite]), 2) > 0.1)
 			VAR Cibles = DISTINCT(SELECTCOLUMNS(Remisees, "@categorie", RELATED(Produit[categorie])))
 			VAR Vendues = FILTER(Ventes, NOT Ventes[est_retour] && RELATED(Produit[categorie]) IN Cibles)
-			VAR PleinTarif = SUMX(Vendues, Ventes[ca_ht] + Ventes[remise_ht])
-			VAR MargePleinTarif = 1 - DIVIDE(SUMX(Vendues, Ventes[cout_achat_ht]), PleinTarif)
+			VAR Remises = SUMX(Remisees, Ventes[remise_ht])
 			RETURN
 				IF(
-					SELECTEDVALUE('Date'[operation_commerciale], "Aucune") <> "Aucune" && NOT ISBLANK(Taux),
-					DIVIDE(Taux, MargePleinTarif - Taux)
+					SELECTEDVALUE('Date'[operation_commerciale], "Aucune") <> "Aucune" && NOT ISBLANK(Remises),
+					DIVIDE(Remises, SUMX(Vendues, Ventes[marge_brute]))
 				)
 		formatString: +0.0\ %;-0.0\ %;0.0\ %
 		displayFolder: 4. Produits et opérations
 		lineageTag: ee8796ab-aa73-597f-8d4a-ffaa7706641b
+
+	/// Oui si la variation mesurée des quantités atteint la hausse à atteindre. Afficher par opération et par année.
+	measure 'Remise compensée' =
+			VAR Seuil = [Volume nécessaire pour compenser la remise]
+			VAR Mesure = [Effet opération quantités]
+			RETURN
+				IF(NOT ISBLANK(Seuil) && NOT ISBLANK(Mesure), IF(Mesure >= Seuil, "Oui", "Non"))
+		displayFolder: 4. Produits et opérations
+		lineageTag: 5b0f3f0e-6c1d-4f52-9a54-0f4d1c7a2be1
+
+	/// Rang du produit en partant du plus faible CA HT, parmi les références comparables.
+	measure 'Rang flop produit' =
+			IF(
+				HASONEVALUE(Produit[libelle]) && NOT ISBLANK([CA HT références comparables]),
+				RANKX(
+					FILTER(ALLSELECTED(Produit[libelle]), NOT ISBLANK([CA HT références comparables])),
+					[CA HT références comparables],
+					,
+					ASC
+				)
+			)
+		formatString: #,0
+		displayFolder: 4. Produits et opérations
+		lineageTag: 6122b7af-be8b-5276-bfaf-c7ba22d546bf
+
+	/// Rang du produit par écart de CA HT avec l'année précédente à périmètre constant, hausse ou baisse.
+	measure 'Rang écart produit' =
+			IF(
+				HASONEVALUE(Produit[libelle]) && NOT ISBLANK([Écart CA HT périmètre constant]),
+				RANKX(ALLSELECTED(Produit[libelle]), ABS([Écart CA HT périmètre constant]))
+			)
+		formatString: #,0
+		displayFolder: 4. Produits et opérations
+		lineageTag: 66131903-ae62-5bc4-bbd0-5f4ffd157d4b
 
 	/// Date du dernier inventaire de la période choisie. Toutes les mesures « fin de période » s'y réfèrent.
 	measure 'Dernier inventaire' =
@@ -631,24 +666,36 @@ table Mesures
 		displayFolder: 5. Stocks
 		lineageTag: 4116fb64-a5ff-50d8-9f21-7fba72b6967a
 
-	/// Unités vendues par jour sur les 91 jours qui précèdent le dernier inventaire, retours déduits. Début 2025 : jours disponibles seulement.
+	/// Unités vendues par jour sur les 91 jours qui précèdent le dernier inventaire, retours déduits. Ne compte que les jours où le magasin existait et n'était pas fermé pour travaux.
 	measure 'Ventes par jour (91 jours)' =
 			VAR Inventaire = [Dernier inventaire]
 			VAR PremierJour = CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS())
 			VAR Debut = MAX(Inventaire - 90, PremierJour)
-			VAR Magasins = VALUES(Magasin[code_magasin])
 			RETURN
 				IF(
 					NOT ISBLANK(Inventaire),
-					DIVIDE(
-						CALCULATE(
-							[Quantité vendue],
-							DATESBETWEEN('Date'[date_jour], Debut, Inventaire),
-							KEEPFILTERS(Produit[est_article_divers] = FALSE()),
-							REMOVEFILTERS(Magasin),
-							Magasins
-						),
-						Inventaire - Debut + 1
+					SUMX(
+						VALUES(Magasin[code_magasin]),
+						VAR Code = Magasin[code_magasin]
+						VAR Ouverture = CALCULATE(MAX(Magasin[date_ouverture]), REMOVEFILTERS(Magasin), Magasin[code_magasin] = Code)
+						VAR DebutVente = MAX(Debut, Ouverture)
+						VAR DebutTravaux = MAX(DebutVente, DATE(2026, 2, 2))
+						VAR FinTravaux = MIN(Inventaire, DATE(2026, 2, 22))
+						VAR JoursFermes = IF(Code = "BX01", MAX(0, INT(FinTravaux - DebutTravaux) + 1), 0)
+						RETURN
+							IF(
+								DebutVente <= Inventaire,
+								DIVIDE(
+									CALCULATE(
+										[Quantité vendue],
+										DATESBETWEEN('Date'[date_jour], Debut, Inventaire),
+										KEEPFILTERS(Produit[est_article_divers] = FALSE()),
+										REMOVEFILTERS(Magasin),
+										Magasin[code_magasin] = Code
+									),
+									INT(Inventaire - DebutVente) + 1 - JoursFermes
+								)
+							)
 					)
 				)
 		formatString: #,0.0
@@ -683,10 +730,10 @@ table Mesures
 	/// CA HT quotidien habituel (12 mois) des références en rupture au dernier inventaire. Sert à prioriser les vérifications : les ventes ne baissent pas après une rupture relevée.
 	measure 'CA HT exposé par jour' =
 			VAR Inventaire = [Dernier inventaire]
-			VAR Debut = EDATE(Inventaire + 1, -12)
+			VAR Debut = MAX(EDATE(Inventaire + 1, -12), CALCULATE(MIN('Date'[date_jour]), REMOVEFILTERS()))
 			VAR Ruptures =
 				CALCULATETABLE(
-					SUMMARIZE(Stocks, Magasin[code_magasin], Produit[produit_key], Produit[date_creation]),
+					SUMMARIZE(Stocks, Magasin[code_magasin], Magasin[date_ouverture], Produit[produit_key], Produit[date_creation]),
 					'Date'[date_jour] = Inventaire,
 					KEEPFILTERS(Stocks[est_rupture] = TRUE())
 				)
@@ -694,7 +741,7 @@ table Mesures
 				SUMX(
 					Ruptures,
 					VAR Code = Magasin[code_magasin]
-					VAR DebutVente = MAX(Debut, Produit[date_creation])
+					VAR DebutVente = MAX(MAX(Debut, Produit[date_creation]), Magasin[date_ouverture])
 					VAR DebutTravaux = MAX(DebutVente, DATE(2026, 2, 2))
 					VAR FinTravaux = MIN(Inventaire, DATE(2026, 2, 22))
 					VAR JoursFermes = IF(Code = "BX01", MAX(0, INT(FinTravaux - DebutTravaux) + 1), 0)
@@ -789,6 +836,176 @@ table Mesures
 		displayFolder: 6. Click & collect
 		lineageTag: f263b6ea-7d66-5b24-a9f4-e56e4624ada5
 
+	/// Période de comparaison en toutes lettres, par exemple « janvier-novembre 2025 ». S'arrête au dernier mois vendu.
+	measure 'Texte période comparée' =
+			VAR DerniereVente = [Dernière date de vente]
+			VAR Mois = CALCULATETABLE(VALUES('Date'[mois]), KEEPFILTERS('Date'[date_jour] <= DerniereVente))
+			VAR Premier = MINX(Mois, 'Date'[mois])
+			VAR Dernier = MAXX(Mois, 'Date'[mois])
+			VAR An = SELECTEDVALUE('Date'[annee]) - 1
+			VAR NomPremier = CALCULATE(MAX('Date'[nom_mois]), REMOVEFILTERS('Date'), 'Date'[mois] = Premier)
+			VAR NomDernier = CALCULATE(MAX('Date'[nom_mois]), REMOVEFILTERS('Date'), 'Date'[mois] = Dernier)
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(SELECTEDVALUE('Date'[annee])), "l'année précédente",
+					Premier = Dernier, NomPremier & " " & An,
+					COUNTROWS(Mois) = Dernier - Premier + 1, NomPremier & "-" & NomDernier & " " & An,
+					"la même période de " & An
+				)
+		displayFolder: 7. Mise en forme
+		lineageTag: ffd79d97-ffed-5015-9cf8-8920d8212df9
+
+	/// Sous-titre de la carte CA HT.
+	measure 'Texte CA HT' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				FORMAT([Évolution CA HT], "+0.0 %;-0.0 %;0.0 %", "fr-FR") & " par rapport à " & [Texte période comparée],
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 23cd2b81-73f3-5ba4-80d2-a9be292fbb12
+
+	/// Sous-titre de la carte taux de marge.
+	measure 'Texte taux de marge' =
+			IF(
+				NOT ISBLANK([Taux de marge année précédente]),
+				FORMAT([Évolution taux de marge (points)], "+0.0;-0.0;0.0", "fr-FR") & " points" & " par rapport à " & [Texte période comparée],
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 09450cc7-4ee9-588a-8f66-9138a208d350
+
+	/// Sous-titre de la carte panier moyen.
+	measure 'Texte panier moyen' =
+			IF(
+				NOT ISBLANK([Panier moyen HT année précédente]),
+				FORMAT([Évolution panier moyen], "+0.0 %;-0.0 %;0.0 %", "fr-FR") & " par rapport à " & [Texte période comparée],
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 0024dd31-ad74-59cd-829a-bd2ba55ad3b3
+
+	/// Sous-titre des graphiques d'évolution.
+	measure 'Texte évolution' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				"Par rapport à " & [Texte période comparée] & ", à périmètre constant",
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 6dee2989-73ad-5f9f-8bbe-793ac6646b9c
+
+	/// Sous-titre de la carte d'évolution.
+	measure 'Texte comparaison' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				"Par rapport à " & [Texte période comparée],
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 26b03267-4733-57c1-bfef-16be295e61d8
+
+	/// Sous-titre du graphique d'évolution, avec la définition du périmètre constant.
+	measure 'Texte évolution détaillé' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				"Par rapport à " & [Texte période comparée] & ", sans Talence, ni Bordeaux Chartrons en février (périmètre constant)",
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 1dea9295-4f7f-5a19-ae1e-f44ac2cd697c
+
+	/// Sous-titre du tableau d'activité des magasins.
+	measure 'Texte activité' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				"Évolution : par rapport à " & [Texte période comparée] & ". Tickets manquants : par jour, pour atteindre l'objectif.",
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 6dc50fae-08cd-5600-9930-327ca7d109d5
+
+	/// Sous-titre de la courbe mensuelle.
+	measure 'Texte courbe' =
+			IF(
+				NOT ISBLANK([CA HT année précédente]),
+				"En bleu : " & SELECTEDVALUE('Date'[annee]) & ". En gris : " & (SELECTEDVALUE('Date'[annee]) - 1),
+				"Pas de données pour l'année précédente"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 9129f31a-11ed-5e8a-b2d1-1abaeef45e12
+
+	/// Sous-titre de la carte taux d'atteinte.
+	measure 'Texte objectif' =
+			VAR Ecart = [Écart à l'objectif]
+			VAR Montant = FORMAT(ABS(Ecart), "#,0", "fr-FR") & " €"
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(Ecart), "Pas d'objectif sur cette période",
+					Ecart < 0, "Il manque " & Montant & " sur les mois déjà vendus",
+					"Dépassé de " & Montant & " sur les mois déjà vendus"
+				)
+		displayFolder: 7. Mise en forme
+		lineageTag: fe54466d-080e-5720-a924-2170f89bbaea
+
+	/// Sous-titre de la carte click & collect.
+	measure 'Texte click & collect' =
+			IF(
+				NOT ISBLANK([Part du click & collect]),
+				"Panier moyen : " & FORMAT([Panier moyen click & collect HT], "0.00", "fr-FR") & " € HT (magasin : " & FORMAT([Panier moyen en magasin HT], "0.00", "fr-FR") & " €)",
+				"Suivi seulement depuis octobre 2026"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: 01547faa-ea97-5b74-ac8c-df1a9a3cde98
+
+	/// Sous-titre des visuels de stock.
+	measure 'Texte inventaire' =
+			IF(
+				NOT ISBLANK([Dernier inventaire]),
+				"Inventaire du " & FORMAT([Dernier inventaire], "dd/mm/yyyy", "fr-FR"),
+				"Pas d'inventaire sur cette période"
+			)
+		displayFolder: 7. Mise en forme
+		lineageTag: d7182f0d-f1fe-54f7-8124-f7840afb7176
+
+	/// Date de fraîcheur des données, pour l'en-tête des pages.
+	measure 'Texte dernière vente' = "Ventes jusqu'au " & FORMAT([Dernière date de vente], "dd/mm/yyyy", "fr-FR")
+		displayFolder: 7. Mise en forme
+		lineageTag: d521ced8-49ef-5f56-993e-bcf527e3a609
+
+	/// Rouge si négatif, bleu sinon.
+	measure 'Couleur écart objectif' = IF([Écart à l'objectif] < 0, "#DC3C3D", "#257DE0")
+		displayFolder: 7. Mise en forme
+		lineageTag: 91a59fbd-0264-559a-981f-ef2ed34edaa0
+
+	/// Rouge si négatif, bleu sinon.
+	measure 'Couleur évolution' = IF([Évolution CA HT périmètre constant] < 0, "#DC3C3D", "#257DE0")
+		displayFolder: 7. Mise en forme
+		lineageTag: e31c0fca-39e6-559f-bcf7-70ac9763718c
+
+	/// Rouge si négatif, bleu sinon.
+	measure 'Couleur écart produit' = IF([Écart CA HT périmètre constant] < 0, "#DC3C3D", "#257DE0")
+		displayFolder: 7. Mise en forme
+		lineageTag: ab62f49a-c226-5364-91f4-37f1ad4a5cd4
+
+	/// Fond de la matrice des objectifs : rouge sous 95 %, gris entre 95 et 105 %, bleu au-dessus.
+	measure 'Couleur atteinte' =
+			VAR Taux = [Taux d'atteinte]
+			RETURN
+				SWITCH(
+					TRUE(),
+					ISBLANK(Taux), BLANK(),
+					Taux < 0.9, "#F2A0A0",
+					Taux < 0.95, "#F9D3D3",
+					Taux <= 1.05, "#F2F2F2",
+					Taux <= 1.1, "#CCE3FD",
+					"#9DC8F7"
+				)
+		displayFolder: 7. Mise en forme
+		lineageTag: d6079653-ebad-5002-91f7-5e8dc52bbb6b
+
 	column Colonne
 		isHidden
 		lineageTag: 9a67653d-2465-5de8-8b64-fdbcfd7d9216
@@ -803,3 +1020,4 @@ table Mesures
 		source = ROW("Colonne", BLANK())
 
 	annotation PBI_Id = b06aabdfca135348b13d7a9fb88068f3
+

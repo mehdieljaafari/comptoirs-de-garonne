@@ -130,7 +130,7 @@ table Ventes
 		annotation SummarizationSetBy = Automatic
 
 	column ca_ht
-		dataType: decimal
+		dataType: double
 		formatString: #,0.00
 		lineageTag: de1f2541-a594-4b40-b1ed-8255698d1bf1
 		summarizeBy: sum
@@ -139,7 +139,7 @@ table Ventes
 		annotation SummarizationSetBy = Automatic
 
 	column remise_ht
-		dataType: decimal
+		dataType: double
 		formatString: #,0.00
 		lineageTag: 349a157d-681b-4ebc-b658-0491562aec04
 		summarizeBy: sum
@@ -148,7 +148,7 @@ table Ventes
 		annotation SummarizationSetBy = Automatic
 
 	column cout_achat_ht
-		dataType: decimal
+		dataType: double
 		formatString: #,0.00
 		lineageTag: 4d53c128-7c23-4d29-8b0f-e5e880908cd3
 		summarizeBy: sum
@@ -157,7 +157,7 @@ table Ventes
 		annotation SummarizationSetBy = Automatic
 
 	column marge_brute
-		dataType: decimal
+		dataType: double
 		formatString: #,0.00
 		lineageTag: 062e5e83-74a7-4174-a711-010aee2546fc
 		summarizeBy: sum
@@ -171,7 +171,7 @@ table Ventes
 				let
 				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
 				    dwh_fait_ventes = Source{[Schema="dwh",Item="fait_ventes"]}[Data],
-				    #"Type modifié" = Table.TransformColumnTypes(dwh_fait_ventes,{{"prix_unitaire_ttc", Currency.Type}, {"remise_ttc", Currency.Type}, {"ca_ht", Currency.Type}, {"remise_ht", Currency.Type}, {"cout_achat_ht", Currency.Type}, {"marge_brute", Currency.Type}})
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_fait_ventes,{{"prix_unitaire_ttc", Currency.Type}, {"remise_ttc", Currency.Type}, {"ca_ht", type number}, {"remise_ht", type number}, {"cout_achat_ht", type number}, {"marge_brute", type number}})
 				in
 				    #"Type modifié"
 

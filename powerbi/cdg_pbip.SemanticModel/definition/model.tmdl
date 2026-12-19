@@ -20,6 +20,7 @@ ref table Objectifs
 ref table Stocks
 ref table Ventes
 ref table Mesures
+ref table 'Organisation des régions'
 
 ref cultureInfo fr-FR
 

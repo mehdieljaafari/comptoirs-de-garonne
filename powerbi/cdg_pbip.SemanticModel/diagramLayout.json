@@ -85,6 +85,32 @@
             "width": 234
           },
           "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 1304.5093291222706,
+            "y": 242.57208938248766
+          },
+          "nodeIndex": "Mesures",
+          "nodeLineageTag": "bc45c6e3-4de1-55a7-859d-d20566189adf",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1588.5093291222706,
+            "y": 316.57208938248766
+          },
+          "nodeIndex": "Organisation des régions",
+          "nodeLineageTag": "57c76e16-560f-528c-9a44-9cf88be5e5b0",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
         }
       ],
       "name": "Toutes les tables",
