@@ -1,0 +1,181 @@
+table Ventes
+	lineageTag: 55fb6ce6-a316-4629-925c-891151921883
+
+	column num_ticket
+		dataType: string
+		lineageTag: 2f9104f7-a90c-4834-8123-5e1acbcfdf28
+		summarizeBy: none
+		sourceColumn: num_ticket
+
+		annotation SummarizationSetBy = Automatic
+
+	column num_ligne
+		dataType: int64
+		formatString: 0
+		lineageTag: a909d64f-27bc-473a-baeb-aaca4e0ffef2
+		summarizeBy: none
+		sourceColumn: num_ligne
+
+		annotation SummarizationSetBy = User
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 60be2639-c5f0-4cf1-a1c7-7801988bfca7
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = User
+
+	column produit_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 94d67316-53a3-4769-a89e-5889058484d0
+		summarizeBy: none
+		sourceColumn: produit_key
+
+		annotation SummarizationSetBy = User
+
+	column magasin_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 159ba969-cd71-4d12-ab44-eddf32986f21
+		summarizeBy: none
+		sourceColumn: magasin_key
+
+		annotation SummarizationSetBy = User
+
+	column heure
+		dataType: dateTime
+		formatString: Long Time
+		lineageTag: d2f90357-c16e-45d7-ae9a-7ed411eb2334
+		summarizeBy: none
+		sourceColumn: heure
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Time
+
+	column heure_plafonnee
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 782b15bf-faf2-4632-ab34-b002e2df0355
+		summarizeBy: none
+		sourceColumn: heure_plafonnee
+
+		annotation SummarizationSetBy = Automatic
+
+	column canal
+		dataType: string
+		lineageTag: 96e1f52a-c633-4282-8dd7-bf51f285906f
+		summarizeBy: none
+		sourceColumn: canal
+
+		annotation SummarizationSetBy = Automatic
+
+	column mode_paiement
+		dataType: string
+		lineageTag: b8e0832d-291f-4489-b405-bcf9699b1ff8
+		summarizeBy: none
+		sourceColumn: mode_paiement
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_retour
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 4efafe48-f7dc-41c6-9705-5ce8ee55fbc0
+		summarizeBy: none
+		sourceColumn: est_retour
+
+		annotation SummarizationSetBy = Automatic
+
+	column perimetre_constant
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: b4e2916c-949e-48e5-87e5-b1b67513e6e3
+		summarizeBy: none
+		sourceColumn: perimetre_constant
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantite
+		dataType: int64
+		formatString: 0
+		lineageTag: 089655b1-d37f-4c4f-a01b-e395d262637d
+		summarizeBy: sum
+		sourceColumn: quantite
+
+		annotation SummarizationSetBy = Automatic
+
+	column prix_unitaire_ttc
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 918fd3e9-6668-47bd-8c36-f0e7af4bcd04
+		summarizeBy: none
+		sourceColumn: prix_unitaire_ttc
+
+		annotation SummarizationSetBy = User
+
+	column remise_ttc
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 3e1489b1-7748-4ac5-98d1-8cb24d5b6c2c
+		summarizeBy: sum
+		sourceColumn: remise_ttc
+
+		annotation SummarizationSetBy = Automatic
+
+	column ca_ht
+		dataType: double
+		formatString: #,0.00
+		lineageTag: de1f2541-a594-4b40-b1ed-8255698d1bf1
+		summarizeBy: sum
+		sourceColumn: ca_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	column remise_ht
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 349a157d-681b-4ebc-b658-0491562aec04
+		summarizeBy: sum
+		sourceColumn: remise_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	column cout_achat_ht
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 4d53c128-7c23-4d29-8b0f-e5e880908cd3
+		summarizeBy: sum
+		sourceColumn: cout_achat_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	column marge_brute
+		dataType: double
+		formatString: #,0.00
+		lineageTag: 062e5e83-74a7-4174-a711-010aee2546fc
+		summarizeBy: sum
+		sourceColumn: marge_brute
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Ventes = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_fait_ventes = Source{[Schema="dwh",Item="fait_ventes"]}[Data],
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_fait_ventes,{{"prix_unitaire_ttc", Currency.Type}, {"remise_ttc", Currency.Type}, {"ca_ht", type number}, {"remise_ht", type number}, {"cout_achat_ht", type number}, {"marge_brute", type number}})
+				in
+				    #"Type modifié"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

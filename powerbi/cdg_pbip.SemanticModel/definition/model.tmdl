@@ -1,0 +1,26 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-FR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Date","Magasin","Produit","Objectifs","Stocks","Ventes"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Date
+ref table Magasin
+ref table Produit
+ref table Objectifs
+ref table Stocks
+ref table Ventes
+ref table Mesures
+ref table 'Organisation des régions'
+
+ref cultureInfo fr-FR
+

@@ -1,0 +1,143 @@
+table Produit
+	lineageTag: 7e9b3559-bb72-4b09-b14f-cae50052a450
+
+	column produit_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 600a195c-455c-4f0f-b01b-39cdd13747b2
+		summarizeBy: none
+		sourceColumn: produit_key
+
+		annotation SummarizationSetBy = User
+
+	column code_article
+		dataType: string
+		lineageTag: 5966f7ce-72ff-4170-acc6-c41c7985a8ae
+		summarizeBy: none
+		sourceColumn: code_article
+
+		annotation SummarizationSetBy = Automatic
+
+	column ean
+		dataType: string
+		lineageTag: 9a5be587-8c48-4918-8837-e17bfc4459e1
+		summarizeBy: none
+		sourceColumn: ean
+
+		annotation SummarizationSetBy = Automatic
+
+	column libelle
+		dataType: string
+		lineageTag: 655d917d-7df9-4a7b-b5c3-ddf5146d8a5d
+		summarizeBy: none
+		sourceColumn: libelle
+
+		annotation SummarizationSetBy = Automatic
+
+	column categorie
+		dataType: string
+		lineageTag: bb24d8f4-e6be-451c-a9db-ec9849877c0a
+		summarizeBy: none
+		sourceColumn: categorie
+
+		annotation SummarizationSetBy = Automatic
+
+	column sous_categorie
+		dataType: string
+		lineageTag: 03c2a17e-bce3-4594-a9f9-d253caffe500
+		summarizeBy: none
+		sourceColumn: sous_categorie
+
+		annotation SummarizationSetBy = Automatic
+
+	column marque
+		dataType: string
+		lineageTag: d1b96fcc-fd08-44f0-873f-7994898bcee8
+		summarizeBy: none
+		sourceColumn: marque
+
+		annotation SummarizationSetBy = Automatic
+
+	column taux_tva
+		dataType: double
+		lineageTag: bcec9de8-3a30-4bba-aeae-d9474f9ea9ac
+		summarizeBy: none
+		sourceColumn: taux_tva
+
+		annotation SummarizationSetBy = User
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column prix_vente_ttc
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 610ac462-669c-4982-8b2f-33bb78b77969
+		summarizeBy: sum
+		sourceColumn: prix_vente_ttc
+
+		annotation SummarizationSetBy = Automatic
+
+	column prix_achat_ht
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 8b947673-1bc0-4c2f-acf1-f08547d95578
+		summarizeBy: sum
+		sourceColumn: prix_achat_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_creation
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: d8650a60-b2d9-435e-950c-ba4c4b6534cf
+		summarizeBy: none
+		sourceColumn: date_creation
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column date_arret
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8babd674-c2ec-41be-96ec-e3711813259d
+		summarizeBy: none
+		sourceColumn: date_arret
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column actif
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8c1f2b6c-6108-46d3-afb0-1fd4bd958cbb
+		summarizeBy: none
+		sourceColumn: actif
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_article_divers
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c984cbf5-9ab2-460c-84a7-15ff68779054
+		summarizeBy: none
+		sourceColumn: est_article_divers
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Produit = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_dim_produit = Source{[Schema="dwh",Item="dim_produit"]}[Data],
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_dim_produit,{{"prix_vente_ttc", Currency.Type}, {"prix_achat_ht", Currency.Type}})
+				in
+				    #"Type modifié"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,48 @@
+relationship fb92ab90-8b88-4843-b7a6-13a2e28b96b8
+	fromColumn: Objectifs.date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 4c332f7a-fede-4e74-8643-3ee303c12344
+	fromColumn: Objectifs.magasin_key
+	toColumn: Magasin.magasin_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 92311ab6-e251-4b9a-bbbe-ab3fab64ce44
+	fromColumn: Stocks.date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 52bd0737-f316-4688-b530-a8007915ad49
+	fromColumn: Stocks.magasin_key
+	toColumn: Magasin.magasin_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship d9d3acfc-1ba7-4aaa-926b-13344c7ffbc2
+	fromColumn: Stocks.produit_key
+	toColumn: Produit.produit_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 8e397cd8-1bf5-49a2-bd03-6dd5869cc6e3
+	fromColumn: Ventes.date_key
+	toColumn: Date.date_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship fbddecdb-e1bb-46fc-aaaa-80955def0b5d
+	fromColumn: Ventes.magasin_key
+	toColumn: Magasin.magasin_key
+
+	annotation PBI_IsFromSource = FS
+
+relationship 2c998430-25a4-4d45-ba9b-a63083e9a23c
+	fromColumn: Ventes.produit_key
+	toColumn: Produit.produit_key
+
+	annotation PBI_IsFromSource = FS
+

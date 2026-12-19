@@ -1,0 +1,46 @@
+table Objectifs
+	lineageTag: 201ac7e4-9a7c-4577-8d1f-d8e3c9388bd6
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9eb789c4-31c3-4980-bf70-8978d112928d
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = User
+
+	column magasin_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1aec74be-a9a0-4365-b4d4-2614145c20be
+		summarizeBy: none
+		sourceColumn: magasin_key
+
+		annotation SummarizationSetBy = User
+
+	column objectif_ca_ht
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 2bef334a-d7b2-46b8-9a34-3761678d0daa
+		summarizeBy: sum
+		sourceColumn: objectif_ca_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Objectifs = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_fait_objectifs = Source{[Schema="dwh",Item="fait_objectifs"]}[Data],
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_fait_objectifs,{{"objectif_ca_ht", Currency.Type}})
+				in
+				    #"Type modifié"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

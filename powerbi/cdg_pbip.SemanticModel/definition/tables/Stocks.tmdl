@@ -1,0 +1,83 @@
+table Stocks
+	lineageTag: 2b2f6079-1eff-47f3-8761-1035b7addac5
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1c6d5251-cdd9-4375-b766-d1d608752d04
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = User
+
+	column produit_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 77897a72-9fdb-4bde-85f0-89c6a3a40a81
+		summarizeBy: none
+		sourceColumn: produit_key
+
+		annotation SummarizationSetBy = User
+
+	column magasin_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 35244be8-36a5-4ee9-8eb6-18da9d4fa927
+		summarizeBy: none
+		sourceColumn: magasin_key
+
+		annotation SummarizationSetBy = User
+
+	column stock_fin_mois
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b0e88f5-07ce-47ee-be1c-0c918e04bd1b
+		summarizeBy: sum
+		sourceColumn: stock_fin_mois
+
+		annotation SummarizationSetBy = Automatic
+
+	column valeur_stock_ht
+		dataType: decimal
+		formatString: #,0.00
+		lineageTag: 10ce5f19-562a-41c6-8882-d4d43c82fc9d
+		summarizeBy: sum
+		sourceColumn: valeur_stock_ht
+
+		annotation SummarizationSetBy = Automatic
+
+	column article_arrete
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 550a53da-b5bb-422f-9360-04af99e351b3
+		summarizeBy: none
+		sourceColumn: article_arrete
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_rupture
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 70ecb88a-3bab-448e-a638-ef8e237eef1a
+		summarizeBy: none
+		sourceColumn: est_rupture
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Stocks = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "comptoirs_dwh"),
+				    dwh_fait_stocks = Source{[Schema="dwh",Item="fait_stocks"]}[Data],
+				    #"Type modifié" = Table.TransformColumnTypes(dwh_fait_stocks,{{"valeur_stock_ht", Currency.Type}})
+				in
+				    #"Type modifié"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "cdg_pbip"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "bb3a1db6-235e-4b53-ad77-64f3f1f0dcc6"
+  }
+}
