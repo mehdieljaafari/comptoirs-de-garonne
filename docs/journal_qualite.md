@@ -2,6 +2,8 @@
 
 Problèmes rencontrés dans les fichiers sources, leur volume et la règle appliquée. Données de janvier 2025 à novembre 2026. Les fichiers bruts ne sont jamais modifiés : chaque règle est appliquée par les scripts de `etl/` et `sql/`.
 
+Les volumes sont ceux des fichiers d'origine. Avec les fichiers produits par `simulation/generer_sources.py`, les mêmes anomalies sont présentes, mais certains volumes diffèrent légèrement.
+
 ## Résumé
 
 | Source | Lignes reçues | Lignes supprimées | Lignes chargées |
@@ -34,6 +36,16 @@ Problèmes rencontrés dans les fichiers sources, leur volume et la règle appli
 | 14 | Stocks | Articles à zéro en fin de mois dont les ventes ne baissent pas ensuite | 3 133 lignes à zéro, hors articles arrêtés | Conservés. Recomptage recommandé au client |
 | 15 | Produits | Un seul coût d'achat par article, sans historique | 395 articles | Coût actuel appliqué à toute la période, selon la règle du client. La hausse du taux de marge n'est pas prouvée |
 | 16 | Magasins | Quatre magasins changent de région le 01/07/2026 | Arcachon, Lège-Cap-Ferret, Biarritz, La Rochelle | Deux versions par magasin, pour analyser les deux organisations |
+| 17 | Ventes | Doublons possibles : même magasin, même seconde, même article et même quantité | 66 lignes, soit 33 paires | Conservés, voir ci-dessous |
+
+### Pourquoi les 66 doublons possibles sont conservés
+
+- **31 paires se trouvent sur deux tickets différents.** Les tickets ne sont pas nominatifs : rien ne permet de savoir s'il s'agit d'un même achat enregistré deux fois ou de deux clients servis en même temps à deux caisses.
+- **Les indices vont plutôt vers deux achats distincts.** Une seule paire correspond à deux tickets entièrement identiques, moyen de paiement compris. Pour les 30 autres, le reste du ticket diffère.
+- **2 paires se trouvent dans un même ticket** et ne sont pas des doublons : ce sont des articles divers saisis à des prix différents.
+- **L'enjeu est négligeable** : 519,54 € TTC sur toute la période si les 31 paires étaient de vrais doublons. Supprimer à tort de vraies ventes fausserait le CA sans pouvoir être détecté.
+
+Le doute ne peut pas être levé avec les données actuelles. Un identifiant de caisse ou le compte client proposé dans la note de synthèse permettrait de trancher à l'avenir.
 
 ## Contrôles sans anomalie
 
